@@ -1,0 +1,20 @@
+# Сгенерированные файлы сборки
+build/
+/app/build/
+
+# Локальные конфигурации IDE (Android Studio / IntelliJ)
+.idea/
+*.iml
+.gradle/
+.kotlin/
+
+# Локальные конфигурации (пути к SDK)
+local.properties
+
+# Системные файлы (macOS)
+.DS_Store
+
+# Файлы, связанные с нативной разработкой (C++)
+.externalNativeBuild/
+.cxx/
+captures/
