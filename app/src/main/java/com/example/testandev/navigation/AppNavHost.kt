@@ -10,7 +10,6 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
-import domain.FavoritesUiState
 import ui.catalog.CatalogScreen
 import ui.catalog.CatalogViewModel
 import ui.details.DetailScreen
@@ -51,11 +50,7 @@ fun AppNavHost(
             )
         }
         composable(Destination.FavoriteMovieListPage.route) {
-            val favoriteMovies by viewModel.favorites.collectAsStateWithLifecycle()
-
-            val uiState = favoriteMovies?.let {movies ->
-                if (movies.isEmpty()) FavoritesUiState.Empty else FavoritesUiState.Success(movies)
-            } ?: FavoritesUiState.Loading
+            val uiState by viewModel.favoritesUiState.collectAsStateWithLifecycle()
 
             FavoritesScreen(
                 uiState = uiState,

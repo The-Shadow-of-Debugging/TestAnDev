@@ -1,14 +1,26 @@
 package ui.catalog
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import data.FavoritesManager
 import data.MovieRepository
 import domain.CatalogUiState
+import domain.FavoritesUiState
 import domain.Movie
+import domain.toFavoritesUiState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 
 class CatalogViewModel(
     private val repository: MovieRepository,
@@ -17,7 +29,13 @@ class CatalogViewModel(
     private val _state = MutableStateFlow<CatalogUiState>(CatalogUiState.Loading)
     val state: StateFlow<CatalogUiState> = _state
 
-    val favorites = favoritesManager.favorites
+    val favoritesUiState: StateFlow<FavoritesUiState> = favoritesManager.favorites
+        .map { it.toFavoritesUiState() }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = FavoritesUiState.Loading,
+        )
 
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery
@@ -54,6 +72,14 @@ class CatalogViewModel(
             initialValue = CatalogUiState.Success(emptyList())
         )
 
+    init {
+        loadMovies()
+
+        viewModelScope.launch {
+            favoritesManager.loadFavorites()
+        }
+    }
+
     fun onSearchQueryChanged(query: String) {
         _searchQuery.value = query
     }
@@ -83,11 +109,17 @@ class CatalogViewModel(
         }
     }
 
-    init {
-        loadMovies()
-
-        viewModelScope.launch {
-            favoritesManager.loadFavorites()
-        }
+    companion object {
+        fun factory(context: Context): ViewModelProvider.Factory =
+            object : ViewModelProvider.Factory {
+                override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                    val appContext = context.applicationContext
+                    @Suppress("UNCHECKED_CAST")
+                    return CatalogViewModel(
+                        MovieRepository(appContext),
+                        FavoritesManager(appContext),
+                    ) as T
+                }
+            }
     }
 }

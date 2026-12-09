@@ -43,6 +43,7 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import domain.CatalogUiState
 import domain.Movie
+import domain.findMovie
 import ui.catalog.CatalogViewModel
 
 
@@ -53,16 +54,16 @@ fun DetailScreen(
     onBackClick: () -> Unit,
 ) {
     val catalogState by viewModel.state.collectAsStateWithLifecycle()
-    val favorites by viewModel.favorites.collectAsStateWithLifecycle()
-    val isFavorite = favorites.orEmpty().any {it.id == movieId}
+    val favoritesState by viewModel.favoritesUiState.collectAsStateWithLifecycle()
+
+    val favoriteMovie = favoritesState.findMovie(movieId)
+    val isFavorite = favoriteMovie != null
 
     Scaffold(
         topBar = {
             TopMovieBar(onBackClick)
         }
     ) { innerPadding ->
-        val favoriteMovie = favorites?.find { it.id == movieId }
-
         when (val state = catalogState) {
             is CatalogUiState.Loading -> {
                 if (favoriteMovie != null) {
